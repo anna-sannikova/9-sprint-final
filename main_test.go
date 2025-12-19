@@ -5,103 +5,161 @@ import (
 )
 
 func TestGenerateRandomElements(t *testing.T) {
-	t.Run("размер 0", func(t *testing.T) {
-		result := generateRandomElements(0)
-		if len(result) != 0 {
-			t.Errorf("Ожидался пустой слайс, но получен размер %d", len(result))
-		}
-	})
+	tests := []struct {
+		name     string
+		size     int
+		wantLen  int
+		wantZero bool // если true, проверяем, что все элементы == 0 (для size <= 0)
+	}{
+		{
+			name:     "size 0",
+			size:     0,
+			wantLen:  0,
+			wantZero: true,
+		},
+		{
+			name:     "size negative",
+			size:     -5,
+			wantLen:  0,
+			wantZero: true,
+		},
+		{
+			name:     "size positive",
+			size:     5,
+			wantLen:  5,
+			wantZero: false,
+		},
+	}
 
-	t.Run("размер положительный", func(t *testing.T) {
-		size := 5
-		result := generateRandomElements(size)
-		if len(result) != size {
-			t.Errorf("Ожидался размер %d, но получен %d", size, len(result))
-		}
-		for _, v := range result {
-			if v < 0 {
-				t.Error("Все числа должны быть положительными")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := generateRandomElements(tt.size)
+			if len(result) != tt.wantLen {
+				t.Errorf("generateRandomElements(%d): got len=%d, want len=%d",
+					tt.size, len(result), tt.wantLen)
 			}
-		}
-	})
+
+			if tt.wantZero && len(result) > 0 {
+				for _, v := range result {
+					if v != 0 { // на практике не случится, но для полноты проверки
+						t.Error("expected all zeros for size <= 0")
+					}
+				}
+			}
+
+			if !tt.wantZero {
+				for _, v := range result {
+					if v < 0 {
+						t.Error("all values must be positive")
+					}
+				}
+			}
+		})
+	}
 }
 
 func TestMaximum(t *testing.T) {
-	t.Run("пустой слайс", func(t *testing.T) {
-		_, err := maximum([]int{})
-		if err == nil {
-			t.Error("Ожидалась ошибка для пустого слайса")
-		}
-	})
+	tests := []struct {
+		name string
+		data []int
+		want int
+	}{
+		{
+			name: "empty slice",
+			data: []int{},
+			want: 0,
+		},
+		{
+			name: "single element",
+			data: []int{42},
+			want: 42,
+		},
+		{
+			name: "multiple elements",
+			data: []int{1, 5, 3, 9, 2},
+			want: 9,
+		},
+		{
+			name: "all same values",
+			data: []int{7, 7, 7},
+			want: 7,
+		},
+		{
+			name: "descending order",
+			data: []int{10, 8, 6, 4, 2},
+			want: 10,
+		},
+		{
+			name: "ascending order",
+			data: []int{1, 3, 5, 7, 9},
+			want: 9,
+		},
+		{
+			name: "one large value",
+			data: []int{1, 1, 1, 1000, 1},
+			want: 1000,
+		},
+	}
 
-	t.Run("один элемент", func(t *testing.T) {
-		val, err := maximum([]int{42})
-		if err != nil {
-			t.Error("Не ожидалось ошибки для одного элемента")
-		}
-		if val != 42 {
-			t.Errorf("Ожидалось 42, но получено %d", val)
-		}
-	})
-
-	t.Run("несколько элементов", func(t *testing.T) {
-		val, err := maximum([]int{1, 5, 3, 9, 2})
-		if err != nil {
-			t.Error("Не ожидалось ошибки")
-		}
-		if val != 9 {
-			t.Errorf("Ожидалось 9, но получено %d", val)
-		}
-	})
-
-	t.Run("все одинаковые", func(t *testing.T) {
-		val, err := maximum([]int{7, 7, 7})
-		if err != nil {
-			t.Error("Не ожидалось ошибки")
-		}
-		if val != 7 {
-			t.Errorf("Ожидалось 7, но получено %d", val)
-		}
-	})
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := maximum(tt.data)
+			if got != tt.want {
+				t.Errorf("maximum(%v) = %d, want %d", tt.data, got, tt.want)
+			}
+		})
+	}
 }
 
 func TestMaxChunks(t *testing.T) {
-	t.Run("пустой слайс", func(t *testing.T) {
-		_, err := maxChunks([]int{})
-		if err == nil {
-			t.Error("Ожидалась ошибка для пустого слайса")
-		}
-	})
+	tests := []struct {
+		name string
+		data []int
+		want int
+	}{
+		{
+			name: "empty slice",
+			data: []int{},
+			want: 0,
+		},
+		{
+			name: "single element",
+			data: []int{42},
+			want: 42,
+		},
+		{
+			name: "multiple elements",
+			data: []int{1, 5, 3, 9, 2},
+			want: 9,
+		},
+		{
+			name: "all same values",
+			data: []int{7, 7, 7, 7, 7},
+			want: 7,
+		},
+		{
+			name: "large dataset",
+			data: []int{1, 100, 50, 75, 25, 90, 60, 80, 40, 30},
+			want: 100,
+		},
+		{
+			name: "two chunks, max in first",
+			data: []int{10, 5, 1, 2, 3},
+			want: 10,
+		},
+		{
+			name: "two chunks, max in second",
+			data: []int{1, 2, 3, 20, 15},
+			want: 20,
+		},
+	}
 
-	t.Run("один элемент", func(t *testing.T) {
-		val, err := maxChunks([]int{42})
-		if err != nil {
-			t.Error("Не ожидалось ошибки для одного элемента")
-		}
-		if val != 42 {
-			t.Errorf("Ожидалось 42, но получено %d", val)
-		}
-	})
-
-	t.Run("несколько элементов", func(t *testing.T) {
-		val, err := maxChunks([]int{1, 5, 3, 9, 2})
-		if err != nil {
-			t.Error("Не ожидалось ошибки")
-		}
-		if val != 9 {
-			t.Errorf("Ожидалось 9, но получено %d", val)
-		}
-	})
-
-	t.Run("большие данные", func(t *testing.T) {
-		data := []int{1, 100, 50, 75, 25, 90, 60, 80, 40, 30}
-		val, err := maxChunks(data)
-		if err != nil {
-			t.Error("Не ожидалось ошибки")
-		}
-		expected := 100
-		if val != expected {
-			t.Errorf("Ожидалось %d, но получено %d", expected, val)
-		}
-	})
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := maxChunks(tt.data)
+			if got != tt.want {
+				t.Errorf("maxChunks(%v) = %d, want %d", tt.data, got, tt.want)
+			}
+		})
+	}
 }
